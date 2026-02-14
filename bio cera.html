@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Bio Cera Reaction Game</title>
+<style>
+body {
+  margin: 0;
+  font-family: 'Segoe UI', sans-serif;
+  background: radial-gradient(circle at top, #0f2027, #203a43, #2c5364);
+  color: white;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+  overflow: hidden;
+}
+.container {
+  background: rgba(255,255,255,0.05);
+  padding: 30px;
+  border-radius: 20px;
+ webkit-backdrop-filter:blur(15px);
+  width: 500px;
+  box-shadow: 0 0 40px rgba(0,0,0,0.6);
+  text-align: center;
+  transition: 0.4s;
+  position: relative;
+}
+h1 {
+  margin-bottom: 5px;
+}
+.subtitle {
+  font-size: 16px;
+  margin-bottom: 20px;
+  color: #a0d8f1;
+}
+input {
+  padding: 10px;
+  border-radius: 8px;
+  border: none;
+  width: 80%;
+  margin-bottom: 15px;
+}
+button {
+  padding: 12px 25px;
+  border: none;
+  border-radius: 10px;
+  font-size: 16px;
+  cursor: pointer;
+  background: linear-gradient(to right, #00c6ff, #0072ff);
+  color: white;
+  transition: 0.3s;
+}
+button:hover {
+  transform: scale(1.1);
+  box-shadow: 0 0 15px #00c6ff;
+}
+#status {
+  margin-top: 20px;
+  font-size: 18px;
+  min-height: 40px;
+}
+.scoreboard {
+  margin-top: 20px;
+  text-align: left;
+}
+.gold { color: gold; font-weight: bold; }
+.winner-effect { 
+  animation: winnerGlow 1s infinite; 
+  border: 2px solid gold; 
+}
+@keyframes winnerGlow {
+  0% { box-shadow: 0 0 20px gold; }
+  50% { box-shadow: 0 0 70px gold; }
+  100% { box-shadow: 0 0 20px gold; }
+}
+.cat {
+  position: absolute;
+  bottom: 100px;
+  left: 0;
+  width: 50px;
+  transition: left 0.05s linear;
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Bio Cera Reaction Game</h1>
+  <div class="subtitle">Enjoy knowing how fast you react.</div>
+  <input type="text" id="playerName" placeholder="اكتب اسمك">
+  <br>
+  <button onclick="startGame()">Start</button>
+  <div id="status"></div>
+  <img src="https://i.postimg.cc/VN6csyqP/cat-run.png" class="cat" id="cat" style="display:none;">
+  <div class="scoreboard">
+    <h3>🏆 Top 5 Players</h3>
+    <ol id="topList"></ol>
+  </div>
+</div>
+<script>
+let startTime = null;
+let waiting = false;
+let catInterval = null;
+function startGame() {
+  const name = document.getElementById("playerName").value.trim();
+  if(!name){ alert("اكتب اسمك أولاً!"); return; }
+  document.getElementById("status").innerHTML = "استعد...";
+  const cat = document.getElementById("cat");
+  cat.style.display = "block";
+  cat.style.left = "0px";
+  // تحريك القط تدريجياً أثناء العد
+  let position = 0;
+  catInterval = setInterval(()=>{ 
+    position += 5; 
+    cat.style.left = position + "px"; 
+  },50);
+  // عداد تنازلي 3..2..1..GO
+  let count = 3;
+  document.getElementById("status").innerHTML = count;
+  let countdown = setInterval(()=>{
+    count--;
+    if(count > 0) document.getElementById("status").innerHTML = count;
+    else {
+      clearInterval(countdown);
+      document.getElementById("status").innerHTML = "GO! اضغط بسرعة!";
+      startTime = Date.now();
+      waiting = false;
+    }
+  },1000);
+}
+document.body.addEventListener("click", function(){
+  if(startTime && !waiting){
+    let reaction = ((Date.now()-startTime)/1000).toFixed(3); // بالثواني
+    document.getElementById("status").innerHTML = "⏱ وقت رد فعلك: " + reaction + " ثانية";
+    clearInterval(catInterval);
+    document.getElementById("cat").style.display = "none";
+    const name = document.getElementById("playerName").value;
+    saveScore(name, reaction);
+    loadTop();
+    checkWinner(name, reaction);
+
+    startTime = null;
+  }
+});
+function saveScore(name, score){
+  let scores = JSON.parse(localStorage.getItem("reactionScores")) || [];
+  scores.push({name, score: parseFloat(score)});
+  scores.sort((a,b)=> a.score-b.score); // اسرع وقت = اعلى
+  scores = scores.slice(0,5);
+  localStorage.setItem("reactionScores", JSON.stringify(scores));
+}
+function loadTop(){
+  let scores = JSON.parse(localStorage.getItem("reactionScores")) || [];
+  let list = document.getElementById("topList");
+  list.innerHTML = "";
+  scores.forEach((player,index)=>{
+    let li = document.createElement("li");
+    if(index===0){
+      li.innerHTML = "👑 <span class='gold'>"+player.name+" - "+player.score+" s</span>";
+    }else{
+      li.textContent = player.name+" - "+player.score+" s";
+    }
+    list.appendChild(li);
+  });
+}
+function checkWinner(name, score){
+  let scores = JSON.parse(localStorage.getItem("reactionScores")) || [];
+  if(scores.length>0 && scores[0].name===name && scores[0].score===parseFloat(score)){
+    document.querySelector(".container").classList.add("winner-effect");
+    setTimeout(()=>{
+      document.querySelector(".container").classList.remove("winner-effect");
+    },4000);
+  }
+}
+loadTop();
+</script>
+</body>
+</html>
